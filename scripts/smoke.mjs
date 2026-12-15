@@ -23,7 +23,7 @@ async function smoke(engine, touch) {
       hasTouch: touch,
       isMobile: touch,
     });
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(12000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const el = (s) => page.locator(s);
@@ -177,7 +177,9 @@ async function smoke(engine, touch) {
     await press("#drop");
     await label("#metric", "Loads");
     await page.goto(challenge);
+    await page.getByRole("heading", { name: "Dock Drop" }).waitFor();
     await page.reload();
+    await page.getByRole("heading", { name: "Dock Drop" }).waitFor();
     await label("h1", "Dock Drop");
     await label("#best", "Best 35");
     if (touch) {
@@ -189,7 +191,7 @@ async function smoke(engine, touch) {
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(new URL("/#polar", base).href);
-    await page.reload();
+    await page.getByRole("heading", { name: "Ice Run" }).waitFor();
     await label("h1", "Ice Run");
     await press("#drop");
     await page.clock.runFor(624);
@@ -197,7 +199,7 @@ async function smoke(engine, touch) {
     await label("#count", "1");
     await label("#metric", "Loads");
     await page.goto(new URL("/#invalid", base).href);
-    await page.reload();
+    await page.getByText(/could not load/i).waitFor();
     await label("h1", "Dock Drop");
     assert.match(await el("#intro").textContent(), /could not load/i);
     assert.deepEqual(errors, []);

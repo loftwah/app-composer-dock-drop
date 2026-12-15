@@ -516,3 +516,8 @@ function load() {
   }
 }
 load();
+window.addEventListener("hashchange", () => {
+  for (const dialog of document.querySelectorAll("dialog[open]"))
+    dialog.close();
+  load();
+});
