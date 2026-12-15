@@ -12,8 +12,7 @@ export const routes = {
   },
   polar: {
     title: "Ice Run",
-    intro:
-      "Catch the drifting ice. Every second perfect landing repairs the stack.",
+    intro: "Catch the drifting ice. Tap when the edges line up.",
     theme: "polar",
     layout: "ice",
     pace: "swell",
