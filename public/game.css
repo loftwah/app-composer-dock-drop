@@ -306,3 +306,8 @@ textarea {
     gap: 4px;
   }
 }
+
+/* Game prompts are centred. App names and descriptions share a left edge. */
+#app-navigation {
+  text-align: left;
+}

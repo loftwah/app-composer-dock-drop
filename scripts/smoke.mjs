@@ -96,6 +96,27 @@ async function smoke(engine, touch) {
       png(await (await asset(cover.pathname)).body(), 1200, 630);
     }
     await shot("home");
+    const dialog = el("#app-navigation");
+    const search = dialog.locator("input");
+    if (touch) await page.setViewportSize({ width: 320, height: 670 });
+    await press("#apps");
+    assert(await dialog.isVisible());
+    assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth + 1));
+    await page.screenshot({ path: join(dir, id + "-apps.png"), animations: "disabled" });
+    for (const [name, href] of [
+      ["Spin", "https://spin.loftwah.com/"],
+      ["Top Nine", "https://composer.loftwah.com/top-nine"],
+      ["Media Studio", "https://composer.loftwah.com/media-studio"],
+    ]) {
+      await search.fill(name);
+      assert(await dialog.locator('a[href="' + href + '"]').isVisible());
+    }
+    await search.fill("no such app");
+    await press("[data-reset-search]");
+    await press("[data-close-apps]");
+    await page.waitForFunction(()=>document.activeElement === document.getElementById("apps"));
+    await label("#drop", "Start stacking");
+    if (touch) await page.setViewportSize(viewport);
     await press("#audio");
     await label("#audio", "Sound on");
     await press("#audio");
@@ -107,6 +128,9 @@ async function smoke(engine, touch) {
     await shot("polar");
     await press("#sunset");
     await press("#drop");
+    assert(await el("#apps").isHidden());
+    await page.keyboard.press("Control+k");
+    assert(await dialog.isHidden());
     await page.clock.runFor(752);
     if (touch) await page.touchscreen.tap(195, 360);
     else await page.keyboard.press("Space");

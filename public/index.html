@@ -25,6 +25,7 @@
     <link rel="apple-touch-icon" href="/icon.png" />
     <link rel="manifest" href="/game.webmanifest" />
     <link rel="stylesheet" href="/game.css" />
+    <link rel="stylesheet" href="/brand/launcher.css" />
   </head>
   <body>
     <main>
@@ -39,7 +40,8 @@
           Maestro</a
         >
         <button id="audio">Sound off</button
-        ><button id="pause" disabled>Pause</button>
+        ><button id="pause" hidden disabled>Pause</button>
+        <button id="apps" data-open-apps aria-haspopup="dialog">Apps</button>
       </header>
       <section id="field" aria-label="Harbour">
         <canvas
@@ -125,6 +127,25 @@
         </form>
       </dialog>
     </main>
+    <dialog id="app-navigation" aria-labelledby="app-navigation-title" data-composer-home="https://composer.loftwah.com/">
+      <div class="dialog-heading">
+        <h2 id="app-navigation-title">Apps and shortcuts</h2>
+        <button type="button" data-close-apps autofocus>Close</button>
+      </div>
+      <label>Find an app or task
+        <input type="search" placeholder="Search by name or task" autocomplete="off" />
+      </label>
+      <div class="launcher-feedback">
+        <div class="launcher-filters" role="group" aria-label="Filter results">
+          <button type="button" data-scope="all">All</button>
+          <button type="button" data-scope="apps">Apps</button>
+        </div>
+        <p role="status" aria-live="polite"></p>
+        <button type="button" data-reset-search hidden>Clear search</button>
+      </div>
+      <ul></ul>
+    </dialog>
     <script type="module" src="/game.js"></script>
+    <script src="/brand/launcher.js" defer></script>
   </body>
 </html>

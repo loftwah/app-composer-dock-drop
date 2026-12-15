@@ -271,6 +271,8 @@ function home(config) {
   text("#announce", "");
   $("h1").style.fontSize =
     cfg.title.length > 10 ? "clamp(20px,min(6vw,6vh),48px)" : "";
+  show("#pause", false);
+  show("#apps", true);
   $("#pause").disabled = true;
   audioLabel();
   resize();
@@ -290,6 +292,8 @@ function start() {
   show("#under", false);
   text("#drop", "Drop");
   text("#announce", "");
+  show("#apps", false);
+  show("#pause", true);
   $("#pause").disabled = false;
   sound([330, 494]);
   update();
@@ -361,7 +365,13 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) pause();
 });
 window.addEventListener("blur", pause);
+// The menu belongs to the start screen. Keep its keyboard shortcut out of play.
+window.addEventListener("keydown", (e) => {
+  if (mode !== "home" && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")
+    e.stopPropagation();
+}, true);
 document.onkeydown = (e) => {
+  if ($("#app-navigation").open) return;
   if (
     e.altKey ||
     e.ctrlKey ||
