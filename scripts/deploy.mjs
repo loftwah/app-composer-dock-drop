@@ -161,6 +161,7 @@ async function deploy() {
     });
   guard();
   run("audit", "--audit-level", "low");
+  run("check:types");
   run("test");
   run("build");
   assert.equal(json("dist/build.json").commit, sha);

@@ -1,3 +1,14 @@
+/**
+ * @typedef {{
+ *   title: string, intro: string, credit: string,
+ *   theme: "sunset" | "polar", layout: "freight" | "ice",
+ *   pace: "steady" | "swell" | "rush", rescue: "three" | "two" | "off",
+ *   sound: "bells" | "chimes" | "silent", score: "points" | "height"
+ * }} Route
+ * @typedef {ReturnType<typeof fresh>} Stack
+ */
+
+/** @type {{sunset: Route, polar: Route}} */
 export const routes = {
   sunset: {
     title: "Dock Drop",
@@ -22,6 +33,7 @@ export const routes = {
     credit: "Maestro",
   },
 };
+/** @satisfies {{[K in Exclude<keyof Route, "title" | "intro" | "credit">]: Route[K][]}} */
 export const options = {
   theme: ["sunset", "polar"],
   layout: ["freight", "ice"],
@@ -30,20 +42,24 @@ export const options = {
   sound: ["bells", "chimes", "silent"],
   score: ["points", "height"],
 };
+/** @param {unknown} raw @returns {Route} */
 export function validate(raw) {
   if (
-    !raw ||
+    typeof raw !== "object" ||
+    raw === null ||
     Object.keys(raw).sort().join() != Object.keys(routes.sunset).sort().join()
   )
     throw Error("Check the fields in your route.");
+  const fields = /** @type {Record<string, unknown>} */ (raw);
   for (const [k, list] of Object.entries(options))
-    if (!list.includes(raw[k])) throw Error("Check your " + k + " choice.");
+    if (!list.some((value) => value === fields[k]))
+      throw Error("Check your " + k + " choice.");
   for (const [k, max] of Object.entries({
     title: 24,
     intro: 120,
     credit: 28,
   })) {
-    const v = raw[k];
+    const v = fields[k];
     if (
       typeof v !== "string" ||
       !v.trim() ||
@@ -52,18 +68,25 @@ export function validate(raw) {
     )
       throw Error("Check the " + k + " text.");
   }
-  return Object.fromEntries(Object.keys(routes.sunset).map((k) => [k, raw[k]]));
+  // Copy only the validated fields in the canonical route order.
+  return /** @type {Route} */ (
+    Object.fromEntries(Object.keys(routes.sunset).map((k) => [k, fields[k]]))
+  );
 }
+/** @param {unknown} raw */
 export function readSpec(raw) {
   if (
-    !raw ||
+    typeof raw !== "object" ||
+    raw === null ||
     Object.keys(raw).sort().join() !== "app,settings,version" ||
-    raw?.version !== 1 ||
-    raw?.app !== "dock-drop"
+    !("settings" in raw && "version" in raw && "app" in raw) ||
+    raw.version !== 1 ||
+    raw.app !== "dock-drop"
   )
     throw Error("Choose a Dock Drop version 1 file.");
   return validate(raw.settings);
 }
+/** @param {Route} settings */
 export const spec = (settings) => ({
   version: 1,
   app: "dock-drop",
@@ -78,6 +101,7 @@ export const fresh = () => ({
   perfect: 0,
   over: false,
 });
+/** @param {Stack} s @param {number} t @param {Route["pace"]} pace */
 export function position(s, t, pace) {
   const reach = 181 - s.w / 2;
   const seconds =
@@ -88,6 +112,7 @@ export function position(s, t, pace) {
   if (pace === "swell") u -= Math.sin(u * 2 * Math.PI) * 0.09;
   return (s.height % 2 ? -1 : 1) * reach * (2 * u - 1);
 }
+/** @param {Stack} s @param {number} x @param {Route["rescue"]} rule */
 export function place(s, x, rule) {
   if (s.over || !Number.isFinite(x)) throw Error("Start a fresh load.");
   const distance = Math.abs(x - s.x);
@@ -109,6 +134,7 @@ export function place(s, x, rule) {
     over: false,
   };
 }
+/** @param {Stack} s @param {Route} config */
 export function result(s, config) {
   const n = Math.min(10, s.perfect);
   const maximum =
