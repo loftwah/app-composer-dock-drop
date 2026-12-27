@@ -6,17 +6,21 @@ const colors = [
   "#db3b61",
   "#3485d0",
 ];
+/** @param {CanvasRenderingContext2D} c */
 function pen(c) {
+  /** @param {number} x @param {number} y @param {number} w @param {number} h @param {string | CanvasGradient} color */
   const rect = (x, y, w, h, color) => {
     c.fillStyle = color;
     c.fillRect(x, y, w, h);
   };
+  /** @param {number} x @param {number} y @param {number} r @param {string | CanvasGradient} color */
   const disk = (x, y, r, color) => {
     c.fillStyle = color;
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
     c.fill();
   };
+  /** @param {string | CanvasGradient} color @param {...number} v */
   const path = (color, ...v) => {
     c.beginPath();
     c.moveTo(v[0], v[1]);
@@ -25,6 +29,7 @@ function pen(c) {
     c.fillStyle = color;
     c.fill();
   };
+  /** @param {number} a @param {number} b @param {number} x @param {number} y @param {string | CanvasGradient} color @param {number} w */
   const line = (a, b, x, y, color, w = 2) => {
     c.beginPath();
     c.moveTo(a, b);
@@ -35,6 +40,7 @@ function pen(c) {
   };
   return { rect, disk, path, line };
 }
+/** @param {CanvasRenderingContext2D} c @param {number} w @param {number} h @param {boolean} night */
 export function scenery(c, w, h, night) {
   const { rect, disk, path, line } = pen(c);
   let n = 3021;
@@ -153,6 +159,7 @@ export function scenery(c, w, h, night) {
     );
   }
 }
+/** @param {CanvasRenderingContext2D} c @param {number} x @param {number} y @param {number} width @param {number} i @param {boolean} ice */
 export function cargo(c, x, y, width, i, ice) {
   const { rect, line, path } = pen(c),
     w = width,
@@ -189,6 +196,7 @@ export function cargo(c, x, y, width, i, ice) {
   for (let n of [l + 1, l + w - 4]) rect(n, y - 26, 3, 22, "#15214466");
   c.restore();
 }
+/** @param {CanvasRenderingContext2D} c @param {number} y */
 export function boat(c, y) {
   const { rect, path, disk } = pen(c);
   path("#101a3b", -124, y, 124, y, 101, y + 36, -106, y + 36);
@@ -200,6 +208,7 @@ export function boat(c, y) {
     disk(i, y + 16, 4, "#101735");
   }
 }
+/** @param {CanvasRenderingContext2D} c @param {number} x @param {number} y @param {number} w */
 export function rig(c, x, y, w) {
   const { rect, line } = pen(c);
   for (let side of [-1, 1])
@@ -210,6 +219,7 @@ export function rig(c, x, y, w) {
   for (let i = -w / 2; i < w / 2; i += 14)
     line(x + i, y - 29, x + i + 5, y - 34, "#ffda54", 5);
 }
+/** @param {CanvasRenderingContext2D} c @param {import("./engine.js").Route} config @param {string} text */
 export function poster(c, config, text) {
   const w = c.canvas.width,
     h = c.canvas.height;

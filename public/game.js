@@ -11,11 +11,35 @@ import {
   validate,
 } from "./engine.js";
 import { scenery, boat, cargo, rig, poster } from "./art.js";
-const $ = (s) => document.querySelector(s),
-  canvas = $("canvas"),
-  ctx = canvas.getContext("2d"),
+/** @typedef {import("./engine.js").Route} Route */
+
+/** @template {HTMLElement} T @param {string} selector @param {new () => T} kind */
+function required(selector, kind) {
+  const el = document.querySelector(selector);
+  if (!(el instanceof kind)) throw Error("Check the markup for " + selector);
+  return el;
+}
+/** @param {string} selector */
+const $ = (selector) => required(selector, HTMLElement);
+/** @param {HTMLCanvasElement} surface */
+function context(surface) {
+  const c = surface.getContext("2d");
+  if (!c) throw Error("This game needs a 2D canvas.");
+  return c;
+}
+const audioButton = required("#audio", HTMLButtonElement);
+const pauseButton = required("#pause", HTMLButtonElement);
+const panel = required("#panel", HTMLDialogElement);
+const editor = required("#editor", HTMLDialogElement);
+const guide = required("#guide", HTMLDialogElement);
+const navigation = required("#app-navigation", HTMLDialogElement);
+const fileInput = required("#file", HTMLInputElement);
+const routeForm = required("form", HTMLFormElement);
+const canvas = required("canvas", HTMLCanvasElement),
+  ctx = context(canvas),
   back = document.createElement("canvas");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+/** @param {string} k */
 const get = (k) => {
   try {
     return localStorage.getItem("dock:" + k);
@@ -23,19 +47,25 @@ const get = (k) => {
     return null;
   }
 };
+/** @param {string} k @param {string | number} v */
 function set(k, v) {
   try {
-    localStorage.setItem("dock:" + k, v);
+    localStorage.setItem("dock:" + k, String(v));
   } catch {}
 }
+/** @type {{x: number, w: number}[]} */
+let stack = [];
+/** @type {{x: number, y: number, v: number, w: number, i: number, age: number} | null} */
+let cut = null;
+/** @type {AudioContext | undefined} */
+let audio;
+/** @type {"home" | "play" | "pause" | "end"} */
+let mode = "home";
 let cfg = routes.sunset,
   state = fresh(),
-  stack = [],
-  mode = "home",
   now = 0,
   t = 0,
   flight = 0,
-  cut = null,
   hold = 0,
   previous = 0,
   comboTime = 0,
@@ -44,16 +74,18 @@ let cfg = routes.sunset,
   sw = 0,
   sh = 0,
   frame = 0,
-  ac,
   muted = get("audio") !== "on";
+/** @param {string} s @param {boolean} b */
 const show = (s, b) => ($(s).hidden = !b);
-const text = (s, v) => ($(s).textContent = v);
+/** @param {string} s @param {string | number} v */
+const text = (s, v) => ($(s).textContent = String(v));
 const metric = () => (cfg.score === "height" ? "height" : "points");
 const scoreKey = () => [cfg.pace, cfg.rescue, cfg.score].join("/");
+/** @param {number[]} notes */
 function sound(notes, miss = false) {
   if (muted || cfg.sound === "silent") return;
   try {
-    ac ??= new AudioContext();
+    const ac = (audio ??= new AudioContext());
     if (ac.state === "suspended") ac.resume();
     notes.forEach((hz, i) => {
       const osc = ac.createOscillator(),
@@ -79,13 +111,13 @@ function audioLabel() {
     "#audio",
     cfg.sound === "silent" ? "Silent" : muted ? "Sound off" : "Sound on",
   );
-  $("#audio").disabled = cfg.sound === "silent";
-  $("#audio").setAttribute(
+  audioButton.disabled = cfg.sound === "silent";
+  audioButton.setAttribute(
     "aria-pressed",
     String(!muted && cfg.sound !== "silent"),
   );
 }
-$("#audio").onclick = () => {
+audioButton.onclick = () => {
   muted = !muted;
   set("audio", muted ? "off" : "on");
   audioLabel();
@@ -97,7 +129,7 @@ function resize() {
   let d = Math.min(2, devicePixelRatio || 1);
   canvas.width = back.width = Math.round(sw * d);
   canvas.height = back.height = Math.round(sh * d);
-  const bc = back.getContext("2d");
+  const bc = context(back);
   bc.scale(d, d);
   ctx.setTransform(d, 0, 0, d, 0, 0);
   scenery(bc, sw, sh, cfg.theme === "polar");
@@ -188,9 +220,9 @@ function land() {
     next = place(state, x, cfg.rescue);
   flight = 0;
   const sign = Math.sign(x - state.x);
-  if (!next.combo)
+  if (next.over || !next.combo)
     cut = {
-      x: x + (sign * next.w) / 2,
+      x: next.over ? x : x + (sign * next.w) / 2,
       y: -Math.min(state.height, 3) * 28,
       v: sign * 121,
       w: next.over ? state.w : state.w - next.w,
@@ -198,7 +230,6 @@ function land() {
       age: 0,
     };
   if (next.over) {
-    cut.x = x;
     state = next;
     sound([310], true);
     hold = 0.48;
@@ -223,6 +254,7 @@ function land() {
   hold = 0.1;
   update();
 }
+/** @param {number} ms */
 function loop(ms) {
   const dt = Math.min(0.065, (ms - previous) / 1000);
   previous = ms;
@@ -247,8 +279,9 @@ function run() {
   previous = performance.now();
   frame = requestAnimationFrame(loop);
 }
+/** @param {Route} config */
 function home(config) {
-  if ($("#panel").open) $("#panel").close();
+  if (panel.open) panel.close();
   cfg = validate(config);
   document.title = cfg.title + " · " + cfg.credit;
   mode = "home";
@@ -259,10 +292,10 @@ function home(config) {
   show("#hud", false);
   show("#routes", true);
   show("#under", true);
-  for (const k of Object.keys(routes))
+  for (const [k, route] of Object.entries(routes))
     $("#" + k).setAttribute(
       "aria-pressed",
-      String(JSON.stringify(cfg) === JSON.stringify(routes[k])),
+      String(JSON.stringify(cfg) === JSON.stringify(route)),
     );
   text("h1", cfg.title);
   text("#intro", cfg.intro);
@@ -273,13 +306,13 @@ function home(config) {
     cfg.title.length > 10 ? "clamp(20px,min(6vw,6vh),48px)" : "";
   show("#pause", false);
   show("#apps", true);
-  $("#pause").disabled = true;
+  pauseButton.disabled = true;
   audioLabel();
   resize();
   run();
 }
 function start() {
-  if ($("#panel").open) $("#panel").close();
+  if (panel.open) panel.close();
   state = fresh();
   stack = [];
   t = 0;
@@ -294,7 +327,7 @@ function start() {
   text("#announce", "");
   show("#apps", false);
   show("#pause", true);
-  $("#pause").disabled = false;
+  pauseButton.disabled = false;
   sound([330, 494]);
   update();
   resize();
@@ -316,11 +349,11 @@ function pause() {
   text("#resume", "Resume");
   show("#share", false);
   text("#feedback", "");
-  $("#panel").showModal();
+  panel.showModal();
 }
 function resume() {
   if (mode === "end") return start();
-  $("#panel").close();
+  panel.close();
   mode = "play";
   run();
 }
@@ -344,19 +377,25 @@ function finish() {
   text("#resume", "Stack again");
   text("#feedback", "");
   show("#share", true);
-  $("#panel").showModal();
+  panel.showModal();
   window.dispatchEvent(
     new CustomEvent("dock-drop:result", { detail: result(state, cfg) }),
   );
 }
 $("#field").onpointerdown = (e) => {
-  if (e.button === 0 && e.isPrimary && !e.target.closest("button")) drop();
+  if (
+    e.button === 0 &&
+    e.isPrimary &&
+    e.target instanceof Element &&
+    !e.target.closest("button")
+  )
+    drop();
 };
 $("#drop").onclick = () => (mode === "home" ? start() : drop());
-$("#pause").onclick = pause;
+pauseButton.onclick = pause;
 $("#resume").onclick = resume;
 $("#menu").onclick = () => home(cfg);
-$("#panel").oncancel = (e) => {
+panel.oncancel = (/** @type {Event} */ e) => {
   e.preventDefault();
   if (mode === "pause") resume();
   else home(cfg);
@@ -366,20 +405,21 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("blur", pause);
 // The menu belongs to the start screen. Keep its keyboard shortcut out of play.
-window.addEventListener("keydown", (e) => {
-  if (mode !== "home" && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")
-    e.stopPropagation();
-}, true);
+window.addEventListener(
+  "keydown",
+  (e) => {
+    if (
+      mode !== "home" &&
+      (e.ctrlKey || e.metaKey) &&
+      e.key.toLowerCase() === "k"
+    )
+      e.stopPropagation();
+  },
+  true,
+);
 document.onkeydown = (e) => {
-  if ($("#app-navigation").open) return;
-  if (
-    e.altKey ||
-    e.ctrlKey ||
-    e.metaKey ||
-    $("#editor").open ||
-    $("#guide").open
-  )
-    return;
+  if (navigation.open) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || editor.open || guide.open) return;
   if (e.code === "KeyP") {
     if (!e.repeat) {
       if (mode === "pause") resume();
@@ -395,13 +435,15 @@ document.onkeydown = (e) => {
   if (
     e.code === "Space" &&
     mode === "play" &&
+    e.target instanceof Element &&
     !e.target.closest("button:not(#drop),a")
   ) {
     e.preventDefault();
     if (!e.repeat) drop();
   }
 };
-for (const k of Object.keys(routes)) $("#" + k).onclick = () => home(routes[k]);
+for (const [k, route] of Object.entries(routes))
+  $("#" + k).onclick = () => home(route);
 $("#help").onclick = () => {
   text(
     "#rule",
@@ -411,9 +453,10 @@ $("#help").onclick = () => {
           cfg.rescue +
           " perfect fits in a row to restore some lost width.",
   );
-  $("#guide").showModal();
+  guide.showModal();
 };
-$("#guide button").onclick = () => $("#guide").close();
+$("#guide button").onclick = () => guide.close();
+/** @param {Blob} blob @param {string} name */
 function save(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -425,7 +468,7 @@ $("#card").onclick = () => {
   const out = document.createElement("canvas");
   out.width = 1200;
   out.height = 630;
-  poster(out.getContext("2d"), cfg, loads() + " · " + state.points + " pts");
+  poster(context(out), cfg, loads() + " · " + state.points + " pts");
   out.toBlob((blob) => {
     if (blob) save(blob, "dock-drop.png");
   });
@@ -440,44 +483,54 @@ $("#copy").onclick = async () => {
     text("#feedback", u.href);
   }
 };
-const form = $("form");
+
 for (const [k, list] of Object.entries(options)) {
   const l = document.createElement("label");
-  l.textContent = {
-    layout: "Load",
-    pace: "Motion",
-    score: "Main score",
-    rescue: "Repair streak",
-    theme: "Harbour",
-    sound: "Sound",
-  }[k];
+  l.textContent =
+    {
+      layout: "Load",
+      pace: "Motion",
+      score: "Main score",
+      rescue: "Repair streak",
+      theme: "Harbour",
+      sound: "Sound",
+    }[k] ?? k;
   const sel = document.createElement("select");
   sel.name = k;
   for (const v of list) sel.add(new Option(v[0].toUpperCase() + v.slice(1), v));
   l.append(sel);
   $("#choices").append(l);
 }
+/** @param {Route} data */
 const fill = (data) => {
-  for (const [k, v] of Object.entries(data))
-    form.elements.namedItem(k).value = v;
+  for (const [k, v] of Object.entries(data)) {
+    const field = routeForm.elements.namedItem(k);
+    if (
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLSelectElement ||
+      field instanceof HTMLTextAreaElement
+    )
+      field.value = v;
+  }
 };
 $("#remix").onclick = () => {
   fill(cfg);
   text("#error", "");
-  $("#editor").showModal();
+  editor.showModal();
 };
-$("#cancel").onclick = () => $("#editor").close();
+$("#cancel").onclick = () => editor.close();
+/** @param {(config: Route) => void} cb */
 function useForm(cb) {
   try {
-    cb(validate(Object.fromEntries(new FormData(form))));
+    cb(validate(Object.fromEntries(new FormData(routeForm))));
   } catch (e) {
-    text("#error", e.message);
+    text("#error", e instanceof Error ? e.message : String(e));
   }
 }
-form.onsubmit = (e) => {
+routeForm.onsubmit = (/** @type {SubmitEvent} */ e) => {
   e.preventDefault();
   useForm((config) => {
-    $("#editor").close();
+    editor.close();
     home(config);
   });
 };
@@ -490,11 +543,11 @@ $("#export").onclick = () =>
       "dock-drop.json",
     ),
   );
-$("#import").onclick = () => $("#file").click();
-$("#file").onchange = async (e) => {
-  const f = e.target.files[0];
+$("#import").onclick = () => fileInput.click();
+fileInput.onchange = async () => {
+  const f = fileInput.files?.[0];
   if (!f) return;
-  e.target.value = "";
+  fileInput.value = "";
   try {
     if (f.size > 4096) throw Error();
     fill(readSpec(JSON.parse(await f.text())));
@@ -528,6 +581,6 @@ function load() {
 load();
 window.addEventListener("hashchange", () => {
   for (const dialog of document.querySelectorAll("dialog[open]"))
-    dialog.close();
+    if (dialog instanceof HTMLDialogElement) dialog.close();
   load();
 });

@@ -101,8 +101,17 @@ async function smoke(engine, touch) {
     if (touch) await page.setViewportSize({ width: 320, height: 670 });
     await press("#apps");
     assert(await dialog.isVisible());
-    assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth + 1));
-    await page.screenshot({ path: join(dir, id + "-apps.png"), animations: "disabled" });
+    assert(
+      await dialog.evaluate(
+        (d) =>
+          d.scrollWidth <= d.clientWidth &&
+          d.getBoundingClientRect().right <= innerWidth + 1,
+      ),
+    );
+    await page.screenshot({
+      path: join(dir, id + "-apps.png"),
+      animations: "disabled",
+    });
     for (const [name, href] of [
       ["Spin", "https://spin.loftwah.com/"],
       ["Top Nine", "https://composer.loftwah.com/top-nine"],
@@ -114,7 +123,9 @@ async function smoke(engine, touch) {
     await search.fill("no such app");
     await press("[data-reset-search]");
     await press("[data-close-apps]");
-    await page.waitForFunction(()=>document.activeElement === document.getElementById("apps"));
+    await page.waitForFunction(
+      () => document.activeElement === document.getElementById("apps"),
+    );
     await label("#drop", "Start stacking");
     if (touch) await page.setViewportSize(viewport);
     await press("#audio");

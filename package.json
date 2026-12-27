@@ -7,12 +7,19 @@
     "test": "node --test test/*.test.mjs",
     "build": "node scripts/build.mjs",
     "dev": "pnpm build && cf dev",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "check:types": "tsc --noEmit",
+    "check": "pnpm check:types && pnpm check:format && pnpm test && pnpm build",
+    "check:format": "prettier --check \"public/*.js\" \"*.config.ts\" \"scripts/*.mjs\" \"test/*.mjs\" package.json tsconfig.json"
   },
   "devDependencies": {
     "cf": "1.1.0",
     "playwright": "1.65.1",
     "prettier": "3.10.1",
+    "typescript": "6.0.3",
     "wrangler": "4.164.0"
+  },
+  "engines": {
+    "node": ">=22.23.5 <23 || >=24.22.3 <25 || >=26.13.1 <27"
   }
 }
