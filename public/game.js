@@ -215,6 +215,7 @@ function update() {
       " perfect",
   );
 }
+let missHint = "";
 function land() {
   const x = position(state, t, cfg.pace),
     next = place(state, x, cfg.rescue);
@@ -230,6 +231,11 @@ function land() {
       age: 0,
     };
   if (next.over) {
+    const side = sign > 0 ? "right" : "left";
+    missHint =
+      Math.abs(x - state.x) - state.w < 6
+        ? "Just off the " + side + " edge. Aim for the centre."
+        : "Too far " + side + ". Drop while the cargo overlaps the stack.";
     state = next;
     sound([310], true);
     hold = 0.48;
@@ -241,7 +247,7 @@ function land() {
       ? "Perfect · repaired!"
       : next.combo
         ? "Perfect × " + next.combo
-        : "",
+        : Math.max(1, Math.round((next.w / fresh().w) * 100)) + "% width left",
   );
   comboTime = 0.72;
   if (next.combo) {
@@ -385,7 +391,7 @@ function finish() {
     loads() + " · " + state.points + " points · " + state.perfect + " perfect",
   );
   text("#resume", "Stack again");
-  text("#feedback", "");
+  text("#feedback", missHint);
   show("#share", true);
   panel.showModal();
   window.dispatchEvent(
