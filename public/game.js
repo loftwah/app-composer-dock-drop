@@ -345,7 +345,17 @@ function pause() {
   mode = "pause";
   cancelAnimationFrame(frame);
   text("#panel h2", "Paused");
-  text("#summary", "Your stack is right where you left it.");
+  const interval = cfg.rescue === "two" ? 2 : 3;
+  const needed = interval - (state.combo % interval);
+  const width = Math.max(1, Math.round((state.w / fresh().w) * 100));
+  const repair =
+    cfg.rescue === "off" || state.w >= fresh().w
+      ? ""
+      : " · " +
+        needed +
+        (needed === 1 ? " perfect landing" : " perfect landings in a row") +
+        " to repair";
+  text("#summary", loads() + " · " + width + "% width left" + repair);
   text("#resume", "Resume");
   show("#share", false);
   text("#feedback", "");
