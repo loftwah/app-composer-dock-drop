@@ -50,7 +50,7 @@ export function targetFor(remote, override, env) {
 
 export function checkOutput(root, { accountId, name }) {
   assert.deepEqual(json(root + "/config.json"), {
-    producer: { name: "cf", version: "1.1.0" },
+    producer: { name: "cf", version: "1.4.0" },
     settings: { accountId },
     buildContext: { isPreview: false, mode: "production" },
   });

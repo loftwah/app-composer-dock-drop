@@ -94,7 +94,7 @@ test("refuse extra Worker code, bindings and preview modes", (t) => {
     {},
   );
   const config = {
-    producer: { name: "cf", version: "1.1.0" },
+    producer: { name: "cf", version: "1.4.0" },
     settings: { accountId: target.accountId },
     buildContext: { isPreview: false, mode: "production" },
   };
@@ -111,6 +111,10 @@ test("refuse extra Worker code, bindings and preview modes", (t) => {
   };
   write();
   assert.equal(checkOutput(root, target), dir + "/assets");
+  config.producer.version = "1.1.0";
+  write();
+  assert.throws(() => checkOutput(root, target));
+  config.producer.version = "1.4.0";
   config.buildContext.isPreview = true;
   write();
   assert.throws(() => checkOutput(root, target));
