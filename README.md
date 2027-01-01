@@ -14,6 +14,8 @@ Keep changes to the route in that file when merging upstream. The build validate
 
 ## Verify and release
 
+Run `pnpm check` to check types, formatting, tests and the build. For a focused check, `pnpm lint` uses the existing TypeScript checks for unused locals and parameters in the game and configuration. `pnpm format:check` checks the game scripts, tools, tests and configuration with Prettier. The earlier `pnpm check:format` command still works.
+
 Run `pnpm exec playwright install chromium webkit` and `node scripts/smoke.mjs http://127.0.0.1:4496/` on a default build. The browser checks use emulated touch and a test clipboard. Run `node scripts/art.mjs` against that server to redraw the icons and cover from the original canvas artwork. The game synthesises sounds in the browser.
 
 The window emits `dock-drop:result` on a miss. Its frozen detail contains version 1, app dock-drop, type finished, integer height, points and perfect counts and validated settings. These local results can be fabricated. Never grant rewards from them.

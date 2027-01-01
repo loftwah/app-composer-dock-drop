@@ -9,8 +9,10 @@
     "dev": "pnpm build && cf dev",
     "deploy": "node scripts/deploy.mjs",
     "check:types": "tsc --noEmit",
-    "check": "pnpm check:types && pnpm check:format && pnpm test && pnpm build",
-    "check:format": "prettier --check \"public/*.js\" \"*.config.ts\" \"scripts/*.mjs\" \"test/*.mjs\" package.json tsconfig.json"
+    "lint": "pnpm check:types",
+    "check:format": "pnpm format:check",
+    "check": "pnpm lint && pnpm format:check && pnpm test && pnpm build",
+    "format:check": "prettier --check \"public/*.js\" \"*.config.ts\" \"scripts/*.mjs\" \"test/*.mjs\" package.json tsconfig.json"
   },
   "devDependencies": {
     "cf": "1.4.0",
